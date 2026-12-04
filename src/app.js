@@ -133,6 +133,7 @@ async function syncDatabase(command) {
       : { cache: "no-store" },
   );
   const next = await response.json();
+  if (response.status === 401) location.replace("/");
   if (!response.ok) throw Error(next.error);
   snapshot = next;
 }
@@ -180,7 +181,7 @@ function go(p, filter = "All") {
     [
       date(now()) +
         " &nbsp;·&nbsp; " +
-        (R === 1 ? "Registrar" : "University Supply Office"),
+        (R === 1 ? dept[0] : "University Supply Office"),
       "Track department requests from submission to release.",
       "Look up supplies by name or scan a code into the search field.",
       "Posted receipts, issues and corrections.",
@@ -262,7 +263,9 @@ function overview() {
         ),
       )
       .join("") +
-    '</div><div class="grid split"><address><article><h2>Stock activity</h2><small>Last 7 days</small></article>' +
+    '</div><div class="grid split"><address><article><h2>' +
+    (postgres && R === 1 ? "Department issues" : "Stock activity") +
+    "</h2><small>Last 7 days</small></article>" +
     chart() +
     "</address><address><article><h2>Stock alerts</h2>" +
     btn("View all →", "go(2,'Needs attention')") +
@@ -411,7 +414,7 @@ function list() {
         .filter((l) => page === 5 || (l.q != null && ok(l.type)))
         .map((l) => [
           new Date(l.t).toLocaleString(),
-          l.r,
+          esc(l.r) + (l.actor ? "<small>" + esc(l.actor) + "</small>" : ""),
           l.type,
           db.items[l.i]?.n || "—",
           l.q > 0 ? "+" + l.q : (l.q ?? "—"),
@@ -445,7 +448,11 @@ function openForm(title, body, label, action) {
           f.inert = true;
           modal.oncancel = (event) => event.preventDefault();
           try {
-            await syncDatabase({ ...command, revision, role: role.value });
+            await syncDatabase({
+              ...command,
+              revision,
+              username: snapshot.user.username,
+            });
           } finally {
             f.inert = false;
             modal.oncancel = null;
@@ -537,7 +544,7 @@ function line() {
 }
 function newReq() {
   openForm(
-    "New request · Registrar",
+    "New request · " + dept[0],
     "<div id=lines></div>" + btn("＋ Add item", "line()") + reason,
     "Submit request",
     () => {
@@ -673,8 +680,26 @@ if (postgres) {
     "afterend",
     '<button onclick="location.reload()">PostgreSQL · Refresh</button>',
   );
+  const container = role.parentElement;
+  role.disabled = true;
+  container.hidden = true;
+  container.style.display = "none";
+  container.insertAdjacentHTML(
+    "afterend",
+    '<form method="post" action="/logout"><b id="accountName"></b> <button>Sign out</button></form>',
+  );
+  window.addEventListener("pageshow", (e) => {
+    if (e.persisted) location.reload();
+  });
   syncDatabase()
-    .then(() => go(0))
+    .then(() => {
+      const user = snapshot.user;
+      role.value = user.role;
+      if (user.department) dept[0] = user.department;
+      document.getElementById("accountName").textContent =
+        user.username + " · " + user.role;
+      go(0);
+    })
     .catch(() => {
       screenArea.textContent =
         "Cannot load PostgreSQL records. Check the local server and refresh.";

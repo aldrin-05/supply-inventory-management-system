@@ -60,5 +60,10 @@ app.config["DB"] = dict(
     connect_timeout=5,
 )
 initialize()
+if "--accounts" in sys.argv:
+    from accounts import manage
+
+    manage(app.config["DB"])
+    sys.exit()
 print("SupplyDesk at http://127.0.0.1:8080", flush=True)
 serve(app, host="127.0.0.1", port=8080)

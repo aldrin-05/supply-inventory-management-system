@@ -19,7 +19,20 @@ The launcher starts PostgreSQL on port 55432 and a Flask API served by Waitress 
 
 Close the launcher or press Ctrl+C to stop the web app. To stop the database too, run `..\.venv\Scripts\python server/local.py --stop-db`. Restarting preserves records. To test transactions while PostgreSQL is running, run `..\.venv\Scripts\python server/test_db.py`. The test creates and removes an isolated schema.
 
-This mode has no user authentication or automatic backups. Anyone on the machine who can access the app can switch roles. Use synthetic data only. Browser records are never imported or overwritten. The hosted demo and standalone file use separate browser storage.
+### Sign-in and access
+
+Before the first sign-in, double-click **Manage Accounts.cmd** as the Windows owner. Enter a username, choose one role and, for a requester, a department. Enter a unique password of 12–128 characters twice. Repeat for other users. There are no preset passwords or public registration. To reset a password, change a role or revoke access, enter the existing username in the same tool. Existing sessions for that account are revoked. Avoid reusing usernames because audit entries retain the original name.
+
+| Role | Records visible | Permitted changes |
+| --- | --- | --- |
+| Requester | Inventory and own department’s requests and related history | Submit for the assigned department |
+| Supervisor | All departments, stock, reports and audit | Approve or reject pending requests |
+| Supply staff | All departments, stock, reports and audit | Receive, adjust, change thresholds and release approved requests |
+| Management | All departments, stock, reports and audit | None |
+
+PostgreSQL stores password hashes and session digests in separate tables. Sessions expire after eight hours. Five failed sign-ins lock an account for five minutes. Sign out when finished and close other tabs on shared computers. New transactions include the signed-in username. Older records retain their original attribution.
+
+Keep this app on loopback. Account administration relies on Windows file permissions. Anyone with access to the database credentials can administer accounts. The HTTP session cookie is for local use only. Online deployment requires HTTPS, secure cookies and updated origin and host settings. There are no automatic backups. Use synthetic data only. Browser records are never imported or overwritten. The hosted demo and standalone file use separate browser storage.
 
 ## Standalone browser demo
 
@@ -32,6 +45,8 @@ python -m http.server 8000 --bind 127.0.0.1 --directory dist
 ```
 
 ## Try a request
+
+In PostgreSQL mode, sign out and sign back in with the corresponding account at each step. The role selector is exclusive to the standalone demo.
 
 1. Choose **Requester** under **Demo role**. Select **New request**, request one ream of Bond paper A4, and enter a reason. Note the request ID.
 2. Switch to **Supervisor**, open that ID in **Requests**, and approve it with a reason. The stock balance stays unchanged.

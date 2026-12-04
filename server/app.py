@@ -11,12 +11,19 @@ app = Flask(__name__, static_folder=None)
 app.config.update(TRUSTED_HOSTS=["127.0.0.1"], MAX_CONTENT_LENGTH=16384)
 
 
+import auth
+from flask import render_template
+
+auth.register(app)
+
+
 def initialize():
     with psycopg.connect(**app.config["DB"]) as conn:
         conn.execute("""CREATE TABLE IF NOT EXISTS supplydesk (
             id integer PRIMARY KEY CHECK (id = 1),
             revision bigint NOT NULL,
             records jsonb NOT NULL)""")
+        auth.initialize_auth(conn)
         seed = json.loads((ROOT / "server/seed.json").read_text("utf8"))
         offset = int(time.time() * 1000) - seed["req"][0]["t"]
         for row in seed["req"] + seed["log"]:
@@ -29,6 +36,9 @@ def initialize():
 
 @app.get("/")
 def index():
+    with psycopg.connect(**app.config["DB"]) as conn:
+        if not auth.current(conn):
+            return render_template("login.html")
     html = (ROOT / "dist/index.html").read_text("utf8")
     return html.replace("<script>", "<script>window.postgresMode=true;\n", 1)
 
@@ -44,7 +54,9 @@ def apply(data, c):
     t = int(time.time() * 1000)
 
     def log(action, ref, **fields):
-        data["log"].insert(0, dict(type=action, ref=ref, t=t, r=role, **fields))
+        data["log"].insert(
+            0, dict(type=action, ref=ref, t=t, r=role, actor=c["username"], **fields)
+        )
 
     def validate(i, q):
         require(type(i) is int and 0 <= i < len(items))
@@ -77,7 +89,7 @@ def apply(data, c):
             seen.add(i)
         ref = "REQ-" + str(1001 + len(requests))
         requests.insert(
-            0, dict(id=ref, t=t, d="Registrar", why=reason, a=lines, s="Pending")
+            0, dict(id=ref, t=t, d=c["department"], why=reason, a=lines, s="Pending")
         )
         log(kind, ref)
     elif kind in ("Receipt", "Adjustment", "Change minimum"):
@@ -127,12 +139,29 @@ def state():
         return jsonify(error="Origin rejected"), 403
     try:
         with psycopg.connect(**app.config["DB"]) as conn:
+            user = auth.current(conn)
+            if not user:
+                return jsonify(error="Sign in required"), 401
+            if write:
+                c = request.get_json()
+                if not isinstance(c, dict):
+                    return jsonify(error="Expected command"), 400
+                if (
+                    c.get("kind") not in auth.permissions[user["role"]]
+                    or c.get("username") != user["username"]
+                ):
+                    return (
+                        jsonify(
+                            error="Permission denied. Refresh to check your account."
+                        ),
+                        403,
+                    )
+                c.update(user)
             rev, data = conn.execute(
                 "SELECT revision, records FROM supplydesk WHERE id=1"
                 + (" FOR UPDATE" if write else "")
             ).fetchone()
             if write:
-                c = request.get_json()
                 if type(c["revision"]) is not int or c["revision"] != rev:
                     return (
                         jsonify(
@@ -146,7 +175,21 @@ def state():
                     "UPDATE supplydesk SET revision=%s, records=%s WHERE id=1",
                     (rev, Jsonb(data)),
                 )
-        return jsonify(revision=rev, data=data), 200, {"Cache-Control": "no-store"}
+        if user["role"] == "Requester":
+            data["req"] = [r for r in data["req"] if r["d"] == user["department"]]
+            ids = {r["id"] for r in data["req"]}
+            data["log"] = [
+                l
+                for l in data["log"]
+                if l["ref"] in ids
+                and l["type"]
+                in ("Submitted", "Approved", "Rejected", "Released", "Issue")
+            ]
+        return (
+            jsonify(revision=rev, data=data, user=user),
+            200,
+            {"Cache-Control": "no-store"},
+        )
     except (KeyError, TypeError, ValueError) as exc:
         return jsonify(error=str(exc)), 400
     except psycopg.Error:
