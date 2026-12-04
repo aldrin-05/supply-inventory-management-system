@@ -1,4 +1,4 @@
-# SupplyDesk
+# Inventory Management Supply
 
 A university supply office prototype based on Group 8’s supply request and inventory design. Departments request supplies, a supervisor reviews each request, and supply staff record the physical handover.
 
