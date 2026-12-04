@@ -24,6 +24,8 @@ Close the launcher or press Ctrl+C to stop the web app. To stop the database too
 
 The existing local demo has four accounts. Open [SupplyDesk](http://127.0.0.1:8080) and use the username for your role.
 
+passwords: allenvasquez123
+
 | Username | Role |
 | --- | --- |
 | `requester` | Requester for the Registrar |
