@@ -27,6 +27,12 @@ with sync_playwright() as p:
       };
       go(2);
     }""")
+    tab.get_by_role("button", name="QR labels", exact=True).click()
+    sheet = tab.get_by_role("dialog", name="Item QR labels")
+    sheet.wait_for()
+    assert sheet.locator("img").count() == 12
+    sheet.get_by_role("button", name="Close").click()
+    sheet.wait_for(state="detached")
     tab.get_by_text("Scan QR",exact=True).click()
     tab.wait_for_function("query.value==='SUP-001'")
     assert tab.evaluate("camera.getTracks()[0].readyState")=="ended"

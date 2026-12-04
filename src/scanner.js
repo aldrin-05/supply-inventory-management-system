@@ -104,7 +104,7 @@ function scanItem(expected) {
   start().catch(fail);
 }
 
-function labels() {
+function openQrLabels() {
   const box = document.createElement("dialog");
   box.id = "qrLabels";
   box.setAttribute("aria-label", "Item QR labels");

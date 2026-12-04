@@ -217,7 +217,7 @@ function go(p, filter = "All") {
     (p === 2
       ? btn("Scan QR", "scanItem()", "primary") +
         " " +
-        btn("QR labels", "labels()", "")
+        btn("QR labels", "window.openQrLabels()", "")
       : "") +
     "</div><address id=result></address>";
   pick.value = filter;

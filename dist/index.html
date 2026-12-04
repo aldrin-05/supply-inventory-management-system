@@ -10822,7 +10822,7 @@ function scanItem(expected) {
   start().catch(fail);
 }
 
-function labels() {
+function openQrLabels() {
   const box = document.createElement("dialog");
   box.id = "qrLabels";
   box.setAttribute("aria-label", "Item QR labels");
@@ -11066,7 +11066,7 @@ function go(p, filter = "All") {
     (p === 2
       ? btn("Scan QR", "scanItem()", "primary") +
         " " +
-        btn("QR labels", "labels()", "")
+        btn("QR labels", "window.openQrLabels()", "")
       : "") +
     "</div><address id=result></address>";
   pick.value = filter;
