@@ -2,7 +2,7 @@
 
 A university supply office prototype based on Group 8’s supply request and inventory design. Departments request supplies, a supervisor reviews each request, and supply staff record the physical handover.
 
-[Open the private demo](https://supplydesk-group-eight-uni.luckyacorn32.chatgpt.site/)
+[Open the public GitHub Pages demo](https://aldrin-05.github.io/supplydesk-demo/). Roles are simulated and records stay in your browser. Use sample data only. For sign-in and enforced permissions, use the local PostgreSQL app below.
 
 ## Local PostgreSQL on Windows
 
