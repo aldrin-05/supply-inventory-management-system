@@ -1,4 +1,5 @@
-#  Supply Inventory Management Supply
+#  Supply Inventory Management Supply 
+allenvasquez123 yung lahat ng password
 
 A university supply office prototype based on Group 8’s supply request and inventory design. Departments request supplies, a supervisor reviews each request, and supply staff record the physical handover.
 
