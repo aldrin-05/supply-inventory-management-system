@@ -30,7 +30,7 @@ The existing local demo has four accounts. Open [SupplyDesk](http://127.0.0.1:80
 | `supply-staff` | Supply staff |
 | `management` | Management (read-only) |
 
-Each account has a different passphrase of four lowercase words separated by hyphens. The computer owner can find them in `../supplydesk-data/SupplyDesk-logins.txt`, outside the repository. Save them in a password manager and delete the plaintext file. Later password resets do not update that file. These credentials work only with the existing local database.
+These four accounts share one password for local demonstrations. The Windows owner can find it in the restricted file `../supplydesk-data/README.md`, outside this repository. Later resets do not update that file. Anyone with the password can use every role. Use sample data only and assign unique passwords before sharing access.
 
 Fresh installations have no accounts. To create one, double-click **Manage Accounts.cmd** as the Windows owner. Enter a username, choose one role and, for a requester, a department. Enter a unique password of 12–128 characters twice. Repeat for other users. There are no preset passwords or public registration. To reset a password, change a role or revoke access, enter the existing username in the same tool. Existing sessions for that account are revoked. Avoid reusing usernames because audit entries retain the original name.
 
