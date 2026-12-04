@@ -213,7 +213,13 @@ function go(p, filter = "All") {
         [],
       ][p],
     ]) +
-    "</select></div><address id=result></address>";
+    "</select> " +
+    (p === 2
+      ? btn("Scan QR", "scanItem()", "primary") +
+        " " +
+        btn("QR labels", "labels()", "")
+      : "") +
+    "</div><address id=result></address>";
   pick.value = filter;
   pick.hidden = p > 3;
   list();
@@ -625,7 +631,8 @@ function detail(j) {
                   code(i) +
                   '" id="scan' +
                   i +
-                  '"></label>',
+                  '"></label>' +
+                  btn("Scan QR · " + code(i), "scanItem(" + i + ")", ""),
               )
               .join("") +
             '<label><input style="display:inline;width:auto" type=checkbox required> I confirm physical handover of all quantities.</label>'

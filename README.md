@@ -68,6 +68,14 @@ In PostgreSQL mode, sign out and sign back in with the corresponding account at 
 4. Check **Stock movements** for the issue and **Audit trail** for the decision and release. In **Inventory**, use **Manage** to post receipts or adjustments and change minimum stock levels.
 5. Switch to **Management** to review alerts and export **Reports** as CSV. Forecasts use simple exponential smoothing over four completed weeks of issues. Weeks without issues count as zero.
 
+## Scan item QR codes
+
+Open Inventory → QR labels to print the catalog or display a label on another device. Each QR contains only the plain item code, such as `SUP-001` for Bond paper A4. Choose Scan QR, allow camera access, and show one label at a time. Use HTTPS or the local server. If the camera is blocked or unavailable, type the code or use a scanner that enters text.
+
+On an approved request, supply staff can scan each line separately. A different or unknown code is rejected. Scanning alone never posts a stock movement. Confirm physical handover and release as usual.
+
+Video is decoded on-device with bundled jsQR 1.4.0 (Apache 2.0, see `src/vendor/LICENSE`). The app does not upload or store camera frames. The labels in `src/labels.js` correspond to the fixed sample catalog.
+
 ## Repository layout
 
 | Path | Purpose |
@@ -76,7 +84,7 @@ In PostgreSQL mode, sign out and sign back in with the corresponding account at 
 | `src/index.html` | Page layout, navigation and form dialog |
 | `src/styles.css` | Desktop and mobile styling |
 | `src/app.js` | Sample data, screens, transactions, storage and reports |
-| `scripts/build.mjs` | Combines the three source files into one HTML file |
+| `scripts/build.mjs` | Combines the source files and bundled QR decoder into one HTML file |
 | `dist/index.html` | Generated standalone app for distribution and hosting |
 | `tests/workflow.test.mjs` | Workflow tests using simulated browser controls |
 | `.openai/hosting.json` | Sites configuration pointing to `dist` |
@@ -95,6 +103,6 @@ Commit the regenerated `dist/index.html` alongside the source changes. Publishin
 
 ## Browser-only demo data and limits
 
-Use synthetic data only. The role selector simulates permissions, and the requester represents the Registrar. There is no authentication, shared database, camera scanner or email service. Records stay in the current browser profile and origin. The audit trail is editable through browser storage, and CSV reports are not backups.
+Use synthetic data only. The role selector simulates permissions, and the requester represents the Registrar. There is no authentication, shared database or email service. Records stay in the current browser profile and origin. The audit trail is editable through browser storage, and CSV reports are not backups.
 
 To reset the demo, remove only the `supplydesk1` local storage entry for the app in browser developer tools and reload. This permanently discards local changes and restores the sample records.

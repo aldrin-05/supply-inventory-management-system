@@ -308,3 +308,37 @@ section select {
     padding: 18px 4%;
   }
 }
+.labelGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 16px;
+}
+.labelGrid > div {
+  text-align: center;
+  border: 1px dashed #bbb;
+  break-inside: avoid;
+  padding: 6px;
+}
+.labelGrid img {
+  display: block;
+  width: min(145px, 100%);
+  margin: auto;
+  image-rendering: pixelated;
+}
+@media print {
+  body:has(#qrLabels) > :not(#qrLabels),
+  #qrLabels .row {
+    display: none;
+  }
+  #qrLabels {
+    position: static;
+    width: 100%;
+    max-height: none;
+    overflow: visible;
+    padding: 0;
+  }
+  .labelGrid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
