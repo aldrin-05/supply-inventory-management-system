@@ -467,7 +467,24 @@ function seed() {
   );
   return { items, req, log };
 }
-if (!localStorage[key]) localStorage[key] = JSON.stringify(seed());
+const postgres = window.postgresMode;
+let snapshot;
+async function syncDatabase(command) {
+  const response = await fetch(
+    "/api/state",
+    command
+      ? {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(command),
+        }
+      : { cache: "no-store" },
+  );
+  const next = await response.json();
+  if (!response.ok) throw Error(next.error);
+  snapshot = next;
+}
+if (!postgres && !localStorage[key]) localStorage[key] = JSON.stringify(seed());
 let db, page, R, requests, raw, rows;
 const btn = (n, a, c = "link") =>
     '<button type=button class="' +
@@ -491,7 +508,8 @@ function table(h, a) {
   );
 }
 function go(p, filter = "All") {
-  raw = localStorage[key];
+  if (postgres && !snapshot) return;
+  raw = postgres ? JSON.stringify(snapshot.data) : localStorage[key];
   db = JSON.parse(raw);
   R = role.selectedIndex;
   page = p;
@@ -515,7 +533,7 @@ function go(p, filter = "All") {
       "Look up supplies by name or scan a code into the search field.",
       "Posted receipts, issues and corrections.",
       "Next week’s demand uses four completed weeks of issues (SES α = 0.3). Empty weeks count as zero. MAE compares the last three weekly predictions with actual issues.",
-      "Actions recorded in this browser. Sample history includes stock postings.",
+      "Recorded actions. Sample history includes stock postings.",
     ][p] +
     "</p></div>" +
     (!R && [0, 2, 3].includes(p)
@@ -761,23 +779,35 @@ function openForm(title, body, label, action) {
     "<p id=err role=alert></p>" +
     (label ? "<button class=primary>" + label + "</button>" : "");
   let version = raw;
+  const revision = snapshot?.revision;
   f.onsubmit = (e) => {
     e.preventDefault();
-    let commit = () => {
+    let commit = async () => {
       if (!modal.open || !action) return;
       try {
-        if (localStorage[key] !== version)
+        if (!postgres && localStorage[key] !== version)
           throw Error("Records changed. Close and reopen this form.");
         db = JSON.parse(version);
-        action();
-        localStorage[key] = JSON.stringify(db);
+        const command = action();
+        if (postgres) {
+          f.inert = true;
+          modal.oncancel = (event) => event.preventDefault();
+          try {
+            await syncDatabase({ ...command, revision, role: role.value });
+          } finally {
+            f.inert = false;
+            modal.oncancel = null;
+          }
+        } else localStorage[key] = JSON.stringify(db);
         modal.close();
         go(page);
       } catch (e) {
         err.textContent = e.message;
       }
     };
-    navigator.locks ? navigator.locks.request(key, commit) : commit();
+    !postgres && navigator.locks
+      ? navigator.locks.request(key, commit)
+      : commit();
   };
   modal.showModal();
 }
@@ -838,6 +868,7 @@ function stock(i = 0) {
         x.q += q;
         record(operation.value, ref, j, q);
       }
+      return { kind: operation.value, i: j, q, reason: ref };
     },
   );
   item.value = i;
@@ -874,6 +905,7 @@ function newReq() {
       );
       db.req.unshift({ a, id, why, d: dept[0], s: "Pending", t: now() });
       record("Submitted", id);
+      return { kind: "Submitted", lines: a, reason: why };
     },
   );
   line();
@@ -965,10 +997,37 @@ function detail(j) {
         y.s = "Released";
       } else return;
       record(y.s, y.id);
+      return review
+        ? { kind: y.s, id: y.id, reason: y.note }
+        : {
+            kind: y.s,
+            id: y.id,
+            confirmed:
+              postgres && f.querySelector("input[type=checkbox]").checked,
+            codes: y.a.map(([i]) =>
+              document
+                .getElementById("scan" + i)
+                .value.trim()
+                .toUpperCase(),
+            ),
+          };
     },
   );
 }
-go(0);
+if (postgres) {
+  document.querySelector("footer small").textContent =
+    "Sample data · Local PostgreSQL";
+  crumb.insertAdjacentHTML(
+    "afterend",
+    '<button onclick="location.reload()">PostgreSQL · Refresh</button>',
+  );
+  syncDatabase()
+    .then(() => go(0))
+    .catch(() => {
+      screenArea.textContent =
+        "Cannot load PostgreSQL records. Check the local server and refresh.";
+    });
+} else go(0);
 </script>
   </body>
 </html>

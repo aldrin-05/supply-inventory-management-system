@@ -4,7 +4,24 @@ A university supply office prototype based on Group 8’s supply request and inv
 
 [Open the private demo](https://supplydesk-group-eight-uni.luckyacorn32.chatgpt.site/)
 
-## Run locally
+## Local PostgreSQL on Windows
+
+Use Python 3.12 (64-bit) on Windows. From the repository root in PowerShell, run the following once.
+
+```powershell
+py -3.12 -m venv ..\.venv
+..\.venv\Scripts\python -m pip install -r server/requirements.txt
+```
+
+Double-click **Start SupplyDesk.cmd** and open [the local app](http://127.0.0.1:8080). Look for **PostgreSQL · Refresh**. Use this button to load changes from another browser. Both services listen only on this computer. If the app is already running, just open the link.
+
+The launcher starts PostgreSQL on port 55432 and a Flask API served by Waitress on port 8080. It creates a dedicated cluster and random password in the sibling folder `../supplydesk-data/`. Keep this folder private and outside Git. The API seeds synthetic records once and stores the workspace in one versioned JSONB row in the `supplydesk` table. Each write locks the row and checks the revision and business rules before committing. This simple design serializes writes and is intended for small demos.
+
+Close the launcher or press Ctrl+C to stop the web app. To stop the database too, run `..\.venv\Scripts\python server/local.py --stop-db`. Restarting preserves records. To test transactions while PostgreSQL is running, run `..\.venv\Scripts\python server/test_db.py`. The test creates and removes an isolated schema.
+
+This mode has no user authentication or automatic backups. Anyone on the machine who can access the app can switch roles. Use synthetic data only. Browser records are never imported or overwritten. The hosted demo and standalone file use separate browser storage.
+
+## Standalone browser demo
 
 Download the repository ZIP and extract it, or clone the repository. Open `dist/index.html` in a modern browser with local storage enabled. The file includes all styles and scripts. No package installation is required.
 
@@ -26,6 +43,7 @@ python -m http.server 8000 --bind 127.0.0.1 --directory dist
 
 | Path | Purpose |
 | --- | --- |
+| `server/` | Local PostgreSQL launcher, API, seed data, dependencies and integration test |
 | `src/index.html` | Page layout, navigation and form dialog |
 | `src/styles.css` | Desktop and mobile styling |
 | `src/app.js` | Sample data, screens, transactions, storage and reports |
@@ -46,7 +64,7 @@ node --test
 
 Commit the regenerated `dist/index.html` alongside the source changes. Publishing to Sites is a separate step from pushing to GitHub.
 
-## Demo data and limits
+## Browser-only demo data and limits
 
 Use synthetic data only. The role selector simulates permissions, and the requester represents the Registrar. There is no authentication, shared database, camera scanner or email service. Records stay in the current browser profile and origin. The audit trail is editable through browser storage, and CSV reports are not backups.
 
