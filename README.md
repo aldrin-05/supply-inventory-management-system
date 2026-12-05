@@ -76,6 +76,29 @@ On an approved request, supply staff can scan each line separately. A different 
 
 Video is decoded on-device with bundled jsQR 1.4.0 (Apache 2.0, see `src/vendor/LICENSE`). The app does not upload or store camera frames. The labels in `src/labels.js` correspond to the fixed sample catalog.
 
+## Run the seven proof-of-concept scenarios
+
+Start local PostgreSQL with **Start SupplyDesk.cmd**. With Edge installed, run these commands from the repository root in PowerShell. Playwright is only needed for POC-03.
+
+```powershell
+..\.venv\Scripts\python -m pip install playwright
+..\.venv\Scripts\python server/poc.py
+```
+
+To run one scenario, append its test name, for example `Scenarios.test_06_competing_requests`. Each case creates and removes a temporary PostgreSQL schema with synthetic accounts and records. The Flask test client calls the real API handlers. No demo login is needed.
+
+| Scenario and test code | What must happen | Application code |
+| --- | --- | --- |
+| [01 Approval](server/poc.py#L118) | Preserve balances and record the decision | [Request handling](server/app.py#L51) |
+| [02 Permissions](server/poc.py#L128) | Reject anonymous and forbidden actions and limit requester history to one department | [Sessions](server/auth.py#L55), [API access](server/app.py#L136) |
+| [03 Item verification](server/poc.py#L150) | Reject incorrect codes and unconfirmed releases. Allow manual entry after camera denial | [Scanner](src/scanner.js), [release form](src/app.js#L578), [browser test](tests/qr_browser.py) |
+| [04 Shortage](server/poc.py#L162) | Leave all records unchanged when the second item is short | [Release checks](server/app.py#L115) |
+| [05 Concurrent release](server/poc.py#L172) | Accept one release, reject the stale attempt and block a retry | [Transaction and revision check](server/app.py#L136) |
+| [06 Competing requests](server/poc.py#L212) | Leave one of five reams after two attempts to release four | [Stock check](server/app.py#L121) |
+| [07 Persistence](server/poc.py#L226) | Recover the same records and audit history from a fresh app process | [Initialization](server/app.py#L20), [audit entries](server/app.py#L56) |
+
+POC-03 tests the standalone UI with simulated video and tests the API separately. Verify a physical webcam with a printed label before reporting hardware compatibility. POC-07 leaves the database and running web server online. It does not test crash recovery or backups.
+
 ## Repository layout
 
 | Path | Purpose |
